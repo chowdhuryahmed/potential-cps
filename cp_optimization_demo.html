@@ -1,0 +1,237 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>CP Optimization Viewer</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+html, body { height:100%; margin:0; }
+#map { height:100%; }
+
+.panel {
+ position:absolute;
+ top:10px;
+ left:10px;
+ z-index:1000;
+ background:white;
+ padding:15px;
+ width:320px;
+ border-radius:10px;
+ box-shadow:0 5px 20px rgba(0,0,0,0.2);
+ font-family:Arial;
+}
+
+select { width:100%; margin-bottom:8px; padding:5px; }
+
+.toggle-group label { display:block; font-size:13px; margin-bottom:3px; }
+
+</style>
+</head>
+<body>
+
+<div class="panel">
+<h3>CP Optimization Viewer</h3>
+
+<select id="cpSelect"></select>
+
+<div class="toggle-group">
+<label><input type="checkbox" id="showCG" checked> Show CG</label>
+<label><input type="checkbox" id="showMedian" checked> Show Median</label>
+<label><input type="checkbox" id="showBestPath" checked> Show Best Path</label>
+<label><input type="checkbox" id="showSecondPath" checked> Show Second Path</label>
+</div>
+
+</div>
+
+<div id="map"></div>
+
+<script>
+
+var cpData = {"CP 1": {"priority": 1, "cg_lat": 23.824663, "cg_lon": 90.373527, "median_lat": 23.825341, "median_lon": 90.372474, "best_anchor": "Mirpur Section 12", "second_anchor": "Mirpur Section 11", "anchors": [{"name": "Mirpur DOHS", "volume": 4547, "lat": 23.8364699999999, "lon": 90.36954}, {"name": "Dhaka - Cantonment", "volume": 5757, "lat": 23.82824, "lon": 90.3889599999999}, {"name": "Matikata", "volume": 1104, "lat": 23.8204834, "lon": 90.3904500999999}, {"name": "Mirpur Section 12", "volume": 6486, "lat": 23.8253063999999, "lon": 90.3724815}, {"name": "Mirpur Section 11", "volume": 4243, "lat": 23.8178783, "lon": 90.3689507999999}, {"name": "Mirpur Section 6", "volume": 2344, "lat": 23.8119401999999, "lon": 90.3642437}, {"name": "Mirpur Rupnagar", "volume": 2394, "lat": 23.8185968999999, "lon": 90.3561646999999}]}, "CP 22": {"priority": 2, "cg_lat": 23.819125, "cg_lon": 90.45236, "median_lat": 23.819125, "median_lon": 90.45236, "best_anchor": "Bashundhara R/A", "second_anchor": "Bashundhara", "anchors": [{"name": "Bashundhara R/A", "volume": 15973, "lat": 23.8191440999999, "lon": 90.4525954}, {"name": "Bashundhara", "volume": 2096, "lat": 23.81914, "lon": 90.4526}]}, "CP 23": {"priority": 3, "cg_lat": 23.872326, "cg_lon": 90.390799, "median_lat": 23.871375, "median_lon": 90.387833, "best_anchor": "Uttara Sector 13", "second_anchor": "Uttara Sector 14", "anchors": [{"name": "Uttara Sector 10", "volume": 3726, "lat": 23.8840119999999, "lon": 90.3883735}, {"name": "Uttara Sector 14", "volume": 2029, "lat": 23.8676564, "lon": 90.3871960999999}, {"name": "Uttara Sector 12", "volume": 3018, "lat": 23.8713903999999, "lon": 90.3807209999999}, {"name": "Uttara Sector 13", "volume": 2877, "lat": 23.8713727999999, "lon": 90.3877848}, {"name": "Uttara Sector 7", "volume": 2393, "lat": 23.8713489999999, "lon": 90.3972052}, {"name": "Uttara Sector 4", "volume": 2646, "lat": 23.8624076999999, "lon": 90.4042718999999}]}, "CP 8": {"priority": 4, "cg_lat": 23.761161, "cg_lon": 90.447768, "median_lat": 23.763975, "median_lon": 90.446665, "best_anchor": "Aftab nagar", "second_anchor": "Banasree", "anchors": [{"name": "Aftab nagar", "volume": 3301, "lat": 23.7641281, "lon": 90.4466991}, {"name": "Banasree", "volume": 5601, "lat": 23.762715, "lon": 90.4346979999999}, {"name": "Khilgaon", "volume": 4604, "lat": 23.75664, "lon": 90.4643899999999}]}, "CP 20": {"priority": 5, "cg_lat": 23.764594, "cg_lon": 90.360198, "median_lat": 23.760244, "median_lon": 90.358122, "best_anchor": "Mohammadpur Chandmiya Housing", "second_anchor": "Mohammadia Housing Limited", "anchors": [{"name": "Lalmatia", "volume": 2043, "lat": 23.7555149999999, "lon": 90.3680679999999}, {"name": "Mohammadpur Chandmiya Housing", "volume": 2571, "lat": 23.7593789999999, "lon": 90.358293}, {"name": "Mohammadia Housing Limited", "volume": 2000, "lat": 23.7593509999999, "lon": 90.3568879999999}, {"name": "Mohammadpur Mohammadia Non Housing Area", "volume": 2152, "lat": 23.76601, "lon": 90.35859}, {"name": "Kallyanpur", "volume": 2311, "lat": 23.7821999999999, "lon": 90.3595399999999}]}, "CP 13": {"priority": 6, "cg_lat": 23.786911, "cg_lon": 90.394773, "median_lat": 23.787383, "median_lon": 90.400887, "best_anchor": "Banani Road No. 1 - 11", "second_anchor": "Kafrul", "anchors": [{"name": "Mohakhali", "volume": 2341, "lat": 23.77776, "lon": 90.4057399999999}, {"name": "Banani Road No. 1 - 11", "volume": 3660, "lat": 23.787749, "lon": 90.402066}, {"name": "Kafrul", "volume": 2578, "lat": 23.7896554, "lon": 90.3912483}, {"name": "Shewrapara", "volume": 2011, "lat": 23.7913996999999, "lon": 90.3752027}]}, "CP 24": {"priority": 7, "cg_lat": 23.788782, "cg_lon": 90.372755, "median_lat": 23.790248, "median_lon": 90.368061, "best_anchor": "Mirpur 60 Feet", "second_anchor": "Shewrapara", "anchors": [{"name": "Kafrul", "volume": 2578, "lat": 23.7896554, "lon": 90.3912483}, {"name": "Shewrapara", "volume": 2011, "lat": 23.7913996999999, "lon": 90.3752027}, {"name": "Mirpur 60 Feet", "volume": 3198, "lat": 23.7913719999999, "lon": 90.3656799999999}, {"name": "Kallyanpur", "volume": 2311, "lat": 23.7821999999999, "lon": 90.3595399999999}]}, "CP 0": {"priority": 8, "cg_lat": 23.780636, "cg_lon": 90.426624, "median_lat": 23.780636, "median_lon": 90.426624, "best_anchor": "Badda", "second_anchor": "nan", "anchors": [{"name": "Badda", "volume": 9590, "lat": 23.78055, "lon": 90.4266599999999}]}, "CP 5": {"priority": 9, "cg_lat": 23.753578, "cg_lon": 90.401197, "median_lat": 23.749457, "median_lon": 90.407337, "best_anchor": "Moghbazar", "second_anchor": "Tejgaon", "anchors": [{"name": "Moghbazar", "volume": 3903, "lat": 23.749604, "lon": 90.4073779999999}, {"name": "Tejgaon", "volume": 2417, "lat": 23.75982, "lon": 90.3913199999999}]}, "CP 2": {"priority": 10, "cg_lat": 23.725513, "cg_lon": 90.494422, "median_lat": 23.725513, "median_lon": 90.494422, "best_anchor": "Demra", "second_anchor": "nan", "anchors": [{"name": "Demra", "volume": 5297, "lat": 23.72547, "lon": 90.494702}]}, "CP 17": {"priority": 11, "cg_lat": 23.732519, "cg_lon": 90.386565, "median_lat": 23.727469, "median_lon": 90.386182, "best_anchor": "Azimpur", "second_anchor": "Elephant Road", "anchors": [{"name": "Azimpur", "volume": 2885, "lat": 23.7274029999999, "lon": 90.3860559999999}, {"name": "Elephant Road", "volume": 2265, "lat": 23.7389709999999, "lon": 90.3872219999999}]}, "CP 3": {"priority": 12, "cg_lat": 23.70804, "cg_lon": 90.432398, "median_lat": 23.70804, "median_lon": 90.432398, "best_anchor": "Jatrabari", "second_anchor": "nan", "anchors": [{"name": "Jatrabari", "volume": 5035, "lat": 23.7081799999999, "lon": 90.43237}]}, "CP 21": {"priority": 13, "cg_lat": 22.36602, "cg_lon": 91.842362, "median_lat": 22.368163, "median_lon": 91.849297, "best_anchor": "Chandgaon", "second_anchor": "Panchlaish", "anchors": [{"name": "Panchlaish", "volume": 2135, "lat": 22.3626199999999, "lon": 91.833708}, {"name": "Chandgaon", "volume": 2899, "lat": 22.368372, "lon": 91.8489119999999}]}, "CP 4": {"priority": 14, "cg_lat": 23.742029, "cg_lon": 90.430026, "median_lat": 23.742029, "median_lon": 90.430026, "best_anchor": "Basabo", "second_anchor": "nan", "anchors": [{"name": "Basabo", "volume": 4349, "lat": 23.741814, "lon": 90.4300159999999}]}, "CP 6": {"priority": 15, "cg_lat": 23.639078, "cg_lon": 90.473563, "median_lat": 23.639078, "median_lon": 90.473563, "best_anchor": "Fatullah", "second_anchor": "nan", "anchors": [{"name": "Fatullah", "volume": 3762, "lat": 23.6388859999999, "lon": 90.4730639999999}]}, "CP 19": {"priority": 16, "cg_lat": 23.907514, "cg_lon": 90.398994, "median_lat": 23.908, "median_lon": 90.398169, "best_anchor": "Tongi college gate", "second_anchor": "Kaligonj", "anchors": [{"name": "Kaligonj", "volume": 1318, "lat": 23.9067059999999, "lon": 90.400535}, {"name": "Tongi college gate", "volume": 2167, "lat": 23.907976, "lon": 90.3980662999999}]}, "CP 7": {"priority": 17, "cg_lat": 23.967099, "cg_lon": 90.553664, "median_lat": 23.967099, "median_lon": 90.553664, "best_anchor": "Kaliganj", "second_anchor": "nan", "anchors": [{"name": "Kaliganj", "volume": 3342, "lat": 23.9672349999999, "lon": 90.553486}]}, "CP 9": {"priority": 18, "cg_lat": 23.718427, "cg_lon": 90.36761, "median_lat": 23.718427, "median_lon": 90.36761, "best_anchor": "Kamrangirchar", "second_anchor": "nan", "anchors": [{"name": "Kamrangirchar", "volume": 3108, "lat": 23.71834, "lon": 90.367909}]}, "CP 10": {"priority": 19, "cg_lat": 23.948407, "cg_lon": 90.377831, "median_lat": 23.948407, "median_lon": 90.377831, "best_anchor": "Board Bazar", "second_anchor": "nan", "anchors": [{"name": "Board Bazar", "volume": 3104, "lat": 23.94839, "lon": 90.377634}]}, "CP 11": {"priority": 20, "cg_lat": 23.730359, "cg_lon": 90.333982, "median_lat": 23.730359, "median_lon": 90.333982, "best_anchor": "Ati bazar", "second_anchor": "nan", "anchors": [{"name": "Ati bazar", "volume": 3046, "lat": 23.7303989999999, "lon": 90.33399}]}, "CP 12": {"priority": 21, "cg_lat": 24.199321, "cg_lon": 90.482711, "median_lat": 24.199321, "median_lon": 90.482711, "best_anchor": "Sreepur", "second_anchor": "nan", "anchors": [{"name": "Sreepur", "volume": 2822, "lat": 24.1995189999999, "lon": 90.4824619999999}]}, "CP 14": {"priority": 22, "cg_lat": 22.360943, "cg_lon": 91.811116, "median_lat": 22.360943, "median_lon": 91.811116, "best_anchor": "Khulshi", "second_anchor": "nan", "anchors": [{"name": "Khulshi", "volume": 2576, "lat": 22.3609568, "lon": 91.8111138999999}]}, "CP 15": {"priority": 23, "cg_lat": 24.12951, "cg_lon": 90.37432, "median_lat": 24.12951, "median_lon": 90.37432, "best_anchor": "Kashimpur", "second_anchor": "nan", "anchors": [{"name": "Kashimpur", "volume": 2466, "lat": 24.1295146, "lon": 90.3743317999999}]}, "CP 16": {"priority": 24, "cg_lat": 23.814168, "cg_lon": 90.411316, "median_lat": 23.814168, "median_lon": 90.411316, "best_anchor": "Baridhara DOHS", "second_anchor": "nan", "anchors": [{"name": "Baridhara DOHS", "volume": 2422, "lat": 23.8139479999999, "lon": 90.4107419999999}]}, "CP 18": {"priority": 25, "cg_lat": 24.084487, "cg_lon": 89.038478, "median_lat": 24.084487, "median_lon": 89.038478, "best_anchor": "Pakshi", "second_anchor": "nan", "anchors": [{"name": "Pakshi", "volume": 2180, "lat": 24.08448, "lon": 89.03833}]}, "CP 25": {"priority": 26, "cg_lat": 23.995798, "cg_lon": 90.186075, "median_lat": 23.995798, "median_lon": 90.186075, "best_anchor": "Ashulia Paragram", "second_anchor": "nan", "anchors": [{"name": "Ashulia Paragram", "volume": 2003, "lat": 23.995707, "lon": 90.186028}]}, "CP 26": {"priority": 27, "cg_lat": 23.689523, "cg_lon": 90.483856, "median_lat": 23.689523, "median_lon": 90.483856, "best_anchor": "Siddirganj Siddirganj", "second_anchor": "nan", "anchors": [{"name": "Siddirganj Siddirganj", "volume": 1819, "lat": 23.689502, "lon": 90.483857}]}, "CP 27": {"priority": 28, "cg_lat": 24.220657, "cg_lon": 90.412157, "median_lat": 24.220657, "median_lon": 90.412157, "best_anchor": "Maona Chowrasta", "second_anchor": "nan", "anchors": [{"name": "Maona Chowrasta", "volume": 1731, "lat": 24.2206259, "lon": 90.41208362}]}, "CP 28": {"priority": 29, "cg_lat": 22.293932, "cg_lon": 91.782516, "median_lat": 22.293932, "median_lon": 91.782516, "best_anchor": "Cepz", "second_anchor": "nan", "anchors": [{"name": "Cepz", "volume": 1638, "lat": 22.2939299999999, "lon": 91.78252}]}, "CP 29": {"priority": 30, "cg_lat": 24.826682, "cg_lon": 89.990748, "median_lat": 24.826682, "median_lon": 89.990748, "best_anchor": "Jamalpur Sadar", "second_anchor": "nan", "anchors": [{"name": "Jamalpur Sadar", "volume": 1587, "lat": 24.828797407921677, "lon": 89.98971741661813}]}, "CP 30": {"priority": 31, "cg_lat": 23.898982, "cg_lon": 90.324939, "median_lat": 23.898982, "median_lon": 90.324939, "best_anchor": "Ashulia Tongabari", "second_anchor": "nan", "anchors": [{"name": "Ashulia Tongabari", "volume": 1555, "lat": 23.89908, "lon": 90.324916}]}, "CP 31": {"priority": 32, "cg_lat": 24.568133, "cg_lon": 91.511469, "median_lat": 24.568133, "median_lon": 91.511469, "best_anchor": "Nabiganj", "second_anchor": "nan", "anchors": [{"name": "Nabiganj", "volume": 1529, "lat": 24.5679909999999, "lon": 91.511516}]}, "CP 32": {"priority": 33, "cg_lat": 23.936915, "cg_lon": 90.291357, "median_lat": 23.936915, "median_lon": 90.291357, "best_anchor": "Savar Jamgara", "second_anchor": "nan", "anchors": [{"name": "Savar Jamgara", "volume": 1520, "lat": 23.9370152999999, "lon": 90.2913559999999}]}, "CP 33": {"priority": 34, "cg_lat": 24.114225, "cg_lon": 90.561213, "median_lat": 24.114225, "median_lon": 90.561213, "best_anchor": "Kapasia Bazar", "second_anchor": "nan", "anchors": [{"name": "Kapasia Bazar", "volume": 1469, "lat": 24.113992, "lon": 90.561225}]}, "CP 34": {"priority": 35, "cg_lat": 23.847865, "cg_lon": 90.670769, "median_lat": 23.847865, "median_lon": 90.670769, "best_anchor": "Madhabdi", "second_anchor": "nan", "anchors": [{"name": "Madhabdi", "volume": 1428, "lat": 23.8480999999999, "lon": 90.67019}]}, "CP 35": {"priority": 36, "cg_lat": 24.164637, "cg_lon": 90.428483, "median_lat": 24.164637, "median_lon": 90.428483, "best_anchor": "Bagher Bazar", "second_anchor": "nan", "anchors": [{"name": "Bagher Bazar", "volume": 1421, "lat": 24.164428, "lon": 90.428537}]}, "CP 36": {"priority": 37, "cg_lat": 23.912445, "cg_lon": 90.259762, "median_lat": 23.912445, "median_lon": 90.259762, "best_anchor": "Savar Nobinagar", "second_anchor": "nan", "anchors": [{"name": "Savar Nobinagar", "volume": 1383, "lat": 23.9124769999999, "lon": 90.259787}]}, "CP 37": {"priority": 38, "cg_lat": 22.235593, "cg_lon": 91.792985, "median_lat": 22.235593, "median_lon": 91.792985, "best_anchor": "Patenga", "second_anchor": "nan", "anchors": [{"name": "Patenga", "volume": 1327, "lat": 22.2355909999999, "lon": 91.792991}]}, "CP 38": {"priority": 39, "cg_lat": 22.136886, "cg_lon": 90.233969, "median_lat": 22.136886, "median_lon": 90.233969, "best_anchor": "Barguna - Amtoli", "second_anchor": "nan", "anchors": [{"name": "Barguna - Amtoli", "volume": 1208, "lat": 22.13691, "lon": 90.234792}]}, "CP 39": {"priority": 40, "cg_lat": 24.100035, "cg_lon": 91.295168, "median_lat": 24.100035, "median_lon": 91.295168, "best_anchor": "Madhabpur", "second_anchor": "nan", "anchors": [{"name": "Madhabpur", "volume": 1152, "lat": 24.099785, "lon": 91.295158}]}, "CP 40": {"priority": 41, "cg_lat": 24.723807, "cg_lon": 92.198323, "median_lat": 24.723807, "median_lon": 92.198323, "best_anchor": "Baralekha Baralekha", "second_anchor": "nan", "anchors": [{"name": "Baralekha Baralekha", "volume": 1151, "lat": 24.72193, "lon": 92.20399}]}, "CP 41": {"priority": 42, "cg_lat": 24.098323, "cg_lon": 90.44719, "median_lat": 24.098323, "median_lon": 90.44719, "best_anchor": "Rajendrapur", "second_anchor": "nan", "anchors": [{"name": "Rajendrapur", "volume": 1120, "lat": 24.097075, "lon": 90.447766}]}, "CP 42": {"priority": 43, "cg_lat": 23.683019, "cg_lon": 90.422186, "median_lat": 23.683019, "median_lon": 90.422186, "best_anchor": "Hasnabad", "second_anchor": "nan", "anchors": [{"name": "Hasnabad", "volume": 1118, "lat": 23.6830379999999, "lon": 90.4221749999999}]}, "CP 43": {"priority": 44, "cg_lat": 23.857877, "cg_lon": 90.264078, "median_lat": 23.857877, "median_lon": 90.264078, "best_anchor": "Savar Radio Colony", "second_anchor": "nan", "anchors": [{"name": "Savar Radio Colony", "volume": 1116, "lat": 23.8578760999999, "lon": 90.2640616999999}]}, "CP 44": {"priority": 45, "cg_lat": 24.287236, "cg_lon": 90.187264, "median_lat": 24.287236, "median_lon": 90.187264, "best_anchor": "Sakhipur Sadar", "second_anchor": "nan", "anchors": [{"name": "Sakhipur Sadar", "volume": 1056, "lat": 24.28648, "lon": 90.1869599999999}]}, "CP 45": {"priority": 46, "cg_lat": 23.989802, "cg_lon": 90.874549, "median_lat": 23.989802, "median_lon": 90.874549, "best_anchor": "Raypura", "second_anchor": "nan", "anchors": [{"name": "Raypura", "volume": 1037, "lat": 23.98983, "lon": 90.87466}]}, "CP 46": {"priority": 47, "cg_lat": 22.652859, "cg_lon": 92.185005, "median_lat": 22.652859, "median_lon": 92.185005, "best_anchor": "Rangamati Sadar", "second_anchor": "nan", "anchors": [{"name": "Rangamati Sadar", "volume": 1008, "lat": 22.6527299999999, "lon": 92.18433}]}, "CP 47": {"priority": 48, "cg_lat": 23.252505, "cg_lon": 90.852886, "median_lat": 23.252505, "median_lon": 90.852886, "best_anchor": "Hajiganj Hajiganj", "second_anchor": "nan", "anchors": [{"name": "Hajiganj Hajiganj", "volume": 1002, "lat": 23.253295, "lon": 90.8528909999999}]}};
+
+var map = L.map('map').setView([23.78, 90.40], 10);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+var layerGroup = L.layerGroup().addTo(map);
+
+// ======================
+// Populate Dropdown (Priority Sorted)
+// ======================
+
+function populateDropdown() {
+    var select = document.getElementById("cpSelect");
+    select.innerHTML = "<option value='ALL'>ALL CPs</option>";
+
+    var cpArray = [];
+
+    for (var cp in cpData) {
+        cpArray.push({
+            name: cp,
+            priority: cpData[cp].priority
+        });
+    }
+
+    cpArray.sort(function(a, b){
+        return a.priority - b.priority;
+    });
+
+    cpArray.forEach(function(item){
+        var option = document.createElement("option");
+        option.value = item.name;
+        option.text = item.name + " (Priority " + item.priority + ")";
+        select.appendChild(option);
+    });
+}
+
+
+// ======================
+// Render CP
+// ======================
+
+function renderCP(cp) {
+
+    layerGroup.clearLayers();
+    var bounds = [];
+
+    if (cp === "ALL") {
+        for (var key in cpData) {
+            var b = renderSingle(key);
+            bounds = bounds.concat(b);
+        }
+    } else {
+        bounds = renderSingle(cp);
+    }
+
+    if (bounds.length > 0) {
+        map.fitBounds(bounds);
+    }
+}
+
+
+// ======================
+// Render Single CP
+// ======================
+
+function renderSingle(cp) {
+
+    var localBounds = [];
+    var data = cpData[cp];
+
+    var bestLat = null;
+    var bestLon = null;
+    var secondLat = null;
+    var secondLon = null;
+
+    data.anchors.forEach(function(a) {
+
+        var markerIcon = L.icon({
+            iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png",
+            shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+        });
+
+        if (a.name === data.best_anchor) {
+            markerIcon = L.icon({
+                iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png",
+                shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+                iconSize: [25, 41],
+                iconAnchor: [12, 41],
+                popupAnchor: [1, -34],
+                shadowSize: [41, 41]
+            });
+            bestLat = a.lat;
+            bestLon = a.lon;
+        }
+
+        if (a.name === data.second_anchor) {
+            markerIcon = L.icon({
+                iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-yellow.png",
+                shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+                iconSize: [25, 41],
+                iconAnchor: [12, 41],
+                popupAnchor: [1, -34],
+                shadowSize: [41, 41]
+            });
+            secondLat = a.lat;
+            secondLon = a.lon;
+        }
+
+        L.marker([a.lat, a.lon], { icon: markerIcon })
+            .addTo(layerGroup)
+            .bindTooltip("<b>"+a.name+"</b><br>Volume: "+a.volume, {sticky:true});
+
+        localBounds.push([a.lat, a.lon]);
+    });
+
+    // CG Marker (black dot)
+    if (document.getElementById("showCG").checked) {
+        L.circleMarker([data.cg_lat, data.cg_lon], {
+            radius: 7,
+            color: "black",
+            fillColor: "black",
+            fillOpacity: 1
+        }).addTo(layerGroup)
+          .bindTooltip("CG<br>"+data.cg_lat+", "+data.cg_lon, {sticky:true});
+
+        localBounds.push([data.cg_lat, data.cg_lon]);
+    }
+
+    // Median Marker (grey dot)
+    if (document.getElementById("showMedian").checked) {
+        L.circleMarker([data.median_lat, data.median_lon], {
+            radius: 7,
+            color: "grey",
+            fillColor: "grey",
+            fillOpacity: 1
+        }).addTo(layerGroup)
+          .bindTooltip("Median<br>"+data.median_lat+", "+data.median_lon, {sticky:true});
+
+        localBounds.push([data.median_lat, data.median_lon]);
+    }
+
+    // Best Path
+    if (document.getElementById("showBestPath").checked && bestLat !== null) {
+        L.polyline(
+            [[data.median_lat, data.median_lon], [bestLat, bestLon]],
+            {color:"#006400", weight:3}
+        ).addTo(layerGroup);
+    }
+
+    // Second Path
+    if (document.getElementById("showSecondPath").checked && secondLat !== null) {
+        L.polyline(
+            [[data.median_lat, data.median_lon], [secondLat, secondLon]],
+            {color:"orange", weight:3}
+        ).addTo(layerGroup);
+    }
+
+    return localBounds;
+}
+
+
+// ======================
+// Events
+// ======================
+
+document.getElementById("cpSelect").addEventListener("change", function() {
+    renderCP(this.value);
+});
+
+document.querySelectorAll("input[type=checkbox]").forEach(function(cb){
+    cb.addEventListener("change", function(){
+        renderCP(document.getElementById("cpSelect").value);
+    });
+});
+
+populateDropdown();
+renderCP("ALL");
+
+</script>
+</body>
+</html>
